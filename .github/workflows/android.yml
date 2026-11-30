@@ -30,9 +30,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Download project source
         run: |
           curl -L -o ips.zip "https://muse.ai/files/1369266576278936/2362718201146475/ucvan1l5tt5xdu2r1k4wg3kv/ips-rn-project.zip"
@@ -45,8 +42,11 @@ jobs:
 
       - name: Install Android packages
         run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Raise Gradle memory for CI
         run: |
