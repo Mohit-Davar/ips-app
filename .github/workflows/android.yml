@@ -32,7 +32,7 @@ jobs:
 
       - name: Download project source
         run: |
-          curl -L -o ips.zip "https://muse.ai/files/1369266576278936/1729630728728181/5rmlslx1k0tk57l04hz9hqcr/ips-rn-project.zip"
+          curl -L -o ips.zip "https://muse.ai/files/1369266576278936/1339503561586235/n4tqo07wh1q5j19t4fj0m1lt/ips-rn-project.zip"
           unzip -q ips.zip
           ls ips-rn
 
@@ -53,6 +53,13 @@ jobs:
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m/' ips-rn/android/gradle.properties
           sed -i 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m/' ips-rn/android/gradle.properties
           grep -E "jvmargs" ips-rn/android/gradle.properties
+
+      - name: Bundle JS (Metro)
+        working-directory: ips-rn
+        run: |
+          mkdir -p android/app/src/main/assets
+          node node_modules/react-native/cli.js bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
+          ls -la android/app/src/main/assets/
 
       - name: Build debug APK
         working-directory: ips-rn/android
