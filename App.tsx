@@ -90,12 +90,9 @@ export default function App() {
           <View style={styles.hintBox}>
             <Text style={styles.hintText}>
               BLE debug: {ips.scanStats.raw} devices seen · {ips.scanStats.withMfg} with manufacturer data · {ips.scanStats.ibeacon} iBeacon packets
-              {ips.scanStats.lastError ? `
-SCAN ERROR: ${ips.scanStats.lastError}` : ''}
-              {ips.scanStats.raw === 0 && scanning ? '
-0 devices: Location is OFF or permission denied.' : ''}
-              {ips.scanStats.sampleNonBeacon ? `
-Non-iBeacon sample: ${ips.scanStats.sampleNonBeacon}` : ''}
+              {ips.scanStats.lastError ? `\nSCAN ERROR: ${ips.scanStats.lastError}` : ''}
+              {ips.scanStats.raw === 0 && scanning ? '\n0 devices: Location is OFF or permission denied.' : ''}
+              {ips.scanStats.sampleNonBeacon ? `\nNon-iBeacon sample: ${ips.scanStats.sampleNonBeacon}` : ''}
             </Text>
           </View>
         ) : null}
