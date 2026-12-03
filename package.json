@@ -12,6 +12,7 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "1.24.0",
     "@react-three/fiber": "8",
+    "expo-asset": "~11.0.5",
     "expo-gl": "~15.0.0",
     "expo-modules-core": "~2.0.0",
     "react": "18.3.1",
