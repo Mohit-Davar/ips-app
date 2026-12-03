@@ -74,6 +74,14 @@ function parseIBeacon(payload: number[]): ParsedBeacon | null {
     payload[3] === 0x15
   ) {
     off = 4; // company id + iBeacon prefix
+  } else if (
+    // ESP32 BLEBeacon.setManufacturerId(0x004C) swaps bytes -> 00 4C on air
+    payload[0] === 0x00 &&
+    payload[1] === 0x4c &&
+    payload[2] === 0x02 &&
+    payload[3] === 0x15
+  ) {
+    off = 4;
   } else if (payload[0] === 0x02 && payload[1] === 0x15) {
     off = 2; // iBeacon prefix directly
   } else {
