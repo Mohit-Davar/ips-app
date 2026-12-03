@@ -55,6 +55,7 @@ export interface PositionResult {
 /** Port of PositionEngine from positioning.py. */
 export class PositionEngine {
   private buffer: Array<[number, number]> = [];
+  private kf: { x: number; y: number; p: number } | null = null;
 
   constructor(
     private smoothingWindow: number,
@@ -71,6 +72,7 @@ export class PositionEngine {
 
   reset(): void {
     this.buffer = [];
+    this.kf = null;
   }
 
   compute(freshAnchors: XYD[], totalAnchors: number): PositionResult | null {
@@ -87,8 +89,18 @@ export class PositionEngine {
     const cy = Math.min(Math.max(ry, 0), this.boundsH);
     this.buffer.push([cx, cy]);
     while (this.buffer.length > this.smoothingWindow) this.buffer.shift();
-    const avgX = this.buffer.reduce((a, p) => a + p[0], 0) / this.buffer.length;
-    const avgY = this.buffer.reduce((a, p) => a + p[1], 0) / this.buffer.length;
+    // 1D Kalman per axis (constant-position model). Measurement noise grows
+    // with the residual, so bad fixes move the estimate less.
+    const r = 0.5 + meanResidual * meanResidual;
+    const q = 0.15; // process noise: how fast a walking person moves per tick
+    if (!this.kf) this.kf = { x: cx, y: cy, p: r };
+    else {
+      const p = this.kf.p + q;
+      const k = p / (p + r);
+      this.kf = { x: this.kf.x + k * (cx - this.kf.x), y: this.kf.y + k * (cy - this.kf.y), p: (1 - k) * p };
+    }
+    const avgX = this.kf.x;
+    const avgY = this.kf.y;
     const baseConf = Math.min(1, freshAnchors.length / Math.max(3, totalAnchors));
     const confidence = baseConf * Math.max(0.2, 1 - meanResidual / 6);
     return { x: avgX, y: avgY, confidence, residualM: meanResidual };

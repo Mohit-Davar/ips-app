@@ -190,7 +190,7 @@ export default function Map3D({ config, readings, position }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: 340, backgroundColor: '#0B1220', borderRadius: 8, overflow: 'hidden' },
+  wrap: { height: 440, backgroundColor: '#0B1220', borderRadius: 8, overflow: 'hidden' },
   controls: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', gap: 6 },
   ctlBtn: {
     backgroundColor: 'rgba(19,30,51,0.9)',

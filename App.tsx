@@ -30,6 +30,7 @@ export default function App() {
   const { config, scanning, position, readings, discovered, pending, editing, message } = ips;
   const [view, setView] = useState<'2d' | '3d'>('2d');
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [tab, setTab] = useState<'map' | 'anchors' | 'scan'>('map');
 
   const liveAnchors = config.anchors.filter(a => {
     const s = readings.get(a.id);
@@ -57,6 +58,26 @@ export default function App() {
         </View>
       </View>
 
+        {/* Scan control — always visible */}
+      <View style={styles.scanBar}>
+        <View style={styles.row}>
+          <Pressable
+            style={[styles.btn, scanning ? styles.btnDanger : styles.btnPrimary]}
+            onPress={() => (scanning ? ips.stopScan() : ips.startScan())}>
+            <Text style={[styles.btnText, !scanning && styles.btnTextDark]}>
+              {scanning ? 'Stop scan' : 'Start scan'}
+            </Text>
+          </Pressable>
+          <Text style={styles.statusText}>
+            {scanning
+              ? `Scanning… ${discovered.length} beacon(s) seen`
+              : discovered.length === 0
+                ? 'Not scanning'
+                : `Stopped — ${discovered.length} beacon(s) seen`}
+          </Text>
+        </View>
+      </View>
+
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyInner}>
         {message ? (
           <Pressable style={styles.msg} onPress={() => ips.setMessage(null)}>
@@ -70,32 +91,16 @@ export default function App() {
             <Text style={styles.warnText}>Bluetooth is OFF — the phone cannot see any beacon. Turn it on, then tap Start scan.</Text>
           </View>
         ) : null}
+        {!scanning ? (
         <View style={styles.hintBox}>
           <Text style={styles.hintText}>
             Location must be ON for Android to return BLE scan results. The app only scans while it is open.
           </Text>
         </View>
+        ) : null}
 
-        {/* Scan control */}
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <Pressable
-              style={[styles.btn, scanning ? styles.btnDanger : styles.btnPrimary]}
-              onPress={() => (scanning ? ips.stopScan() : ips.startScan())}>
-              <Text style={[styles.btnText, !scanning && styles.btnTextDark]}>
-                {scanning ? 'Stop scan' : 'Start scan'}
-              </Text>
-            </Pressable>
-            <Text style={styles.statusText}>
-              {scanning
-                ? `Scanning… ${discovered.length} beacon(s) seen`
-                : discovered.length === 0
-                  ? 'Not scanning'
-                  : `Stopped — ${discovered.length} beacon(s) seen`}
-            </Text>
-          </View>
-        </View>
-
+        {tab === 'map' ? (
+        <>
         {/* Live position */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Live position</Text>
@@ -175,6 +180,10 @@ export default function App() {
           </Text>
         </View>
 
+        </>
+        ) : null}
+        {tab === 'anchors' ? (
+        <>
         {/* Anchors */}
         <Text style={styles.sectionTitle}>Anchors ({config.anchors.length})</Text>
         {config.anchors.length === 0 ? (
@@ -214,6 +223,10 @@ export default function App() {
           );
         })}
 
+        </>
+        ) : null}
+        {tab === 'scan' ? (
+        <>
         {/* Discovered */}
         <Text style={styles.sectionTitle}>Discovered ({discovered.length})</Text>
         {discovered.length === 0 ? (
@@ -243,7 +256,10 @@ export default function App() {
                   {alreadyAdded ? (
                     <Text style={{ color: CYAN, fontSize: 13 }}>added ✓</Text>
                   ) : (
-                    <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => ips.beginAddAnchor(beacon)}>
+                    <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => {
+                        ips.beginAddAnchor(beacon);
+                        setTab('map');
+                      }}>
                       <Text style={[styles.btnText, styles.btnTextDark]}>Add</Text>
                     </Pressable>
                   )}
@@ -252,7 +268,23 @@ export default function App() {
             );
           })}
         <View style={{ height: 24 }} />
+        </>
+        ) : null}
       </ScrollView>
+
+      {/* Bottom tabs */}
+      <View style={styles.tabBar}>
+        {([
+          ['map', 'Map'],
+          ['anchors', `Anchors (${config.anchors.length})`],
+          ['scan', `Discover (${discovered.length})`],
+        ] as const).map(([key, label]) => (
+          <Pressable key={key} style={styles.tabBtn} onPress={() => setTab(key)}>
+            <View style={[styles.tabDot, tab === key && styles.tabDotActive]} />
+            <Text style={[styles.tabText, tab === key && styles.tabTextActive]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       {/* Dialogs */}
       {pending ? (
@@ -263,13 +295,15 @@ export default function App() {
           initialY={pending.y ?? 0}
           initialTx={pending.beacon.txPower}
           initialN={2.5}
+          initialThreshold={3}
+          initialMessage=""
           onDismiss={() => {
             setShowAddDialog(false);
             ips.cancelPending();
           }}
-          onSave={(x, y, tx, n) => {
+          onSave={(x, y, tx, n, thr, msg) => {
             setShowAddDialog(false);
-            ips.confirmAddAnchor(x, y, tx, n);
+            ips.confirmAddAnchor(x, y, tx, n, thr, msg);
           }}
         />
       ) : null}
@@ -281,10 +315,15 @@ export default function App() {
           initialY={editing.y}
           initialTx={editing.txPower}
           initialN={editing.pathLossN}
+          initialThreshold={editing.thresholdM}
+          initialMessage={editing.customMessage ?? ''}
+          liveRssi={readings.get(editing.id)?.stale ? null : readings.get(editing.id)?.rssi}
           showDelete
           onDismiss={ips.cancelEditAnchor}
           onDelete={() => ips.deleteAnchor(editing.id)}
-          onSave={(x, y, tx, n) => ips.confirmEditAnchor({ ...editing, x, y, txPower: tx, pathLossN: n })}
+          onSave={(x, y, tx, n, thr, msg) =>
+            ips.confirmEditAnchor({ ...editing, x, y, txPower: tx, pathLossN: n, thresholdM: thr, customMessage: msg })
+          }
         />
       ) : null}
     </SafeAreaView>
@@ -292,6 +331,13 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  scanBar: { backgroundColor: PANEL, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#1E293B' },
+  tabBar: { flexDirection: 'row', backgroundColor: PANEL, borderTopWidth: 1, borderTopColor: '#1E293B' },
+  tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, gap: 4 },
+  tabDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'transparent' },
+  tabDotActive: { backgroundColor: CYAN },
+  tabText: { color: MUTED, fontSize: 13, fontWeight: '600' },
+  tabTextActive: { color: CYAN },
   root: { flex: 1, backgroundColor: BG },
   header: {
     flexDirection: 'row',

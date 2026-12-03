@@ -12,10 +12,13 @@ interface Props {
   initialY: number;
   initialTx: number;
   initialN: number;
+  initialThreshold: number;
+  initialMessage: string;
+  liveRssi?: number | null; // current smoothed RSSI, for 1 m calibration
   showDelete?: boolean;
   onDismiss: () => void;
   onDelete?: () => void;
-  onSave: (x: number, y: number, tx: number, n: number) => void;
+  onSave: (x: number, y: number, tx: number, n: number, threshold: number, message: string) => void;
 }
 
 export default function AnchorDialog({
@@ -25,6 +28,9 @@ export default function AnchorDialog({
   initialY,
   initialTx,
   initialN,
+  initialThreshold,
+  initialMessage,
+  liveRssi,
   showDelete = false,
   onDismiss,
   onDelete,
@@ -34,6 +40,8 @@ export default function AnchorDialog({
   const [yText, setYText] = useState(initialY.toFixed(2));
   const [txText, setTxText] = useState(String(initialTx));
   const [nText, setNText] = useState(String(initialN));
+  const [thrText, setThrText] = useState(String(initialThreshold));
+  const [msgText, setMsgText] = useState(initialMessage);
   const [error, setError] = useState('');
 
   // Reset fields whenever the dialog opens for a different anchor.
@@ -43,20 +51,23 @@ export default function AnchorDialog({
       setYText(initialY.toFixed(2));
       setTxText(String(initialTx));
       setNText(String(initialN));
+      setThrText(String(initialThreshold));
+      setMsgText(initialMessage);
       setError('');
     }
-  }, [visible, initialX, initialY, initialTx, initialN]);
+  }, [visible, initialX, initialY, initialTx, initialN, initialThreshold, initialMessage]);
 
   const save = () => {
     const x = parseFloat(xText);
     const y = parseFloat(yText);
     const tx = parseInt(txText, 10);
     const n = parseFloat(nText);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(tx) || !Number.isFinite(n) || n <= 0) {
-      setError('Check the numbers — x, y, tx_power and n must all be valid (n > 0).');
+    const thr = parseFloat(thrText);
+    if (![x, y, tx, n, thr].every(Number.isFinite) || n <= 0 || thr <= 0) {
+      setError('Check the numbers — x, y, tx_power, n and threshold must be valid (n, threshold > 0).');
       return;
     }
-    onSave(x, y, tx, n);
+    onSave(x, y, tx, n, thr, msgText.trim());
   };
 
   return (
@@ -70,8 +81,17 @@ export default function AnchorDialog({
           <TextInput style={styles.input} value={yText} onChangeText={setYText} keyboardType="decimal-pad" />
           <Text style={styles.label}>tx_power (1 m RSSI, dBm)</Text>
           <TextInput style={styles.input} value={txText} onChangeText={setTxText} keyboardType="numbers-and-punctuation" />
+          {liveRssi != null ? (
+            <Pressable onPress={() => setTxText(String(Math.round(liveRssi)))}>
+              <Text style={styles.calib}>Calibrate: hold phone 1 m from beacon, tap → tx_power = {Math.round(liveRssi)} dBm</Text>
+            </Pressable>
+          ) : null}
           <Text style={styles.label}>path-loss n (2.0–4.0)</Text>
           <TextInput style={styles.input} value={nText} onChangeText={setNText} keyboardType="decimal-pad" />
+          <Text style={styles.label}>alert radius (metres)</Text>
+          <TextInput style={styles.input} value={thrText} onChangeText={setThrText} keyboardType="decimal-pad" />
+          <Text style={styles.label}>alert message (shown when you enter the radius)</Text>
+          <TextInput style={styles.input} value={msgText} onChangeText={setMsgText} placeholder="e.g. Welcome to the lab" placeholderTextColor="#475569" />
           <Text style={styles.hint}>
             Tip: distances read short if tx_power is uncalibrated. Measure it at 1 m, or leave the advertised value.
           </Text>
@@ -109,6 +129,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   hint: { color: '#94A3B8', fontSize: 12, marginTop: 10 },
+  calib: { color: '#22D3EE', fontSize: 12, marginTop: 6 },
   error: { color: '#EF4444', fontSize: 13, marginTop: 8 },
   row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 16 },
   btn: { borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 },

@@ -30,14 +30,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Download project source
-        run: |
-          curl -L -o ips.zip "https://muse.ai/files/1369266576278936/29503472389291914/z1ptoqn9y19lec8hfduvr6q8/ips-rn-project-debug19.zip"
-          unzip -q ips.zip
-          ls ips-rn
-
       - name: Install JS dependencies
-        working-directory: ips-rn
         run: bun install --frozen-lockfile
 
       - name: Install Android packages
@@ -50,19 +43,18 @@ jobs:
 
       - name: Raise Gradle memory for CI
         run: |
-          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m/' ips-rn/android/gradle.properties
-          sed -i 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m/' ips-rn/android/gradle.properties
-          grep -E "jvmargs" ips-rn/android/gradle.properties
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m/' android/gradle.properties
+          sed -i 's/^kotlin.daemon.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m/' android/gradle.properties
+          grep -E "jvmargs" android/gradle.properties
 
       - name: Bundle JS (Metro)
-        working-directory: ips-rn
         run: |
           mkdir -p android/app/src/main/assets
           node node_modules/react-native/cli.js bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle --assets-dest android/app/src/main/res
           ls -la android/app/src/main/assets/
 
       - name: Build debug APK
-        working-directory: ips-rn/android
+        working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a
@@ -71,12 +63,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ips-app-debug
-          path: ips-rn/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "debug-${{ github.run_number }}" ips-rn/android/app/build/outputs/apk/debug/app-debug.apk \
+          gh release create "debug-${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk \
             --title "IPS debug APK (build ${{ github.run_number }})" \
             --notes "Debug APK for the IPS React Native app, built by GitHub Actions."

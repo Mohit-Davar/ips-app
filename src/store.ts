@@ -2,7 +2,7 @@
 // anchor CRUD, config import. All state lives here; App.tsx only renders it.
 
 import { useEffect, useRef, useState } from 'react';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { PermissionsAndroid, Platform, Vibration } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import DocumentPicker from 'react-native-document-picker';
 import RNFS from 'react-native-fs';
@@ -45,6 +45,7 @@ export function useIps() {
   scanningRef.current = scanning;
   const bleRef = useRef<BleService | null>(null);
   const engineRef = useRef(new PositionEngine(5, 20, 20));
+  const insideRef = useRef(new Set<string>()); // anchors whose alert radius we're in
 
   // Load persisted config once; destroy BLE on unmount.
   useEffect(() => {
@@ -93,7 +94,20 @@ export function useIps() {
         if (!r || r.stale || r.rssi === null) continue;
         fresh.push([anchor.x, anchor.y, rssiToDistance(r.rssi, anchor.txPower, anchor.pathLossN)]);
       }
-      setPosition(engineRef.current.compute(fresh, cfg.anchors.length));
+      const pos = engineRef.current.compute(fresh, cfg.anchors.length);
+      setPosition(pos);
+      if (!pos) return;
+      // Proximity alerts: fire once on entering an anchor's radius.
+      for (const a of cfg.anchors) {
+        const inside = Math.hypot(pos.x - a.x, pos.y - a.y) <= a.thresholdM;
+        if (inside && !insideRef.current.has(a.id)) {
+          insideRef.current.add(a.id);
+          Vibration.vibrate(300);
+          setMessage(a.customMessage || `You are near ${a.id}.`);
+        } else if (!inside && Math.hypot(pos.x - a.x, pos.y - a.y) > a.thresholdM + 0.5) {
+          insideRef.current.delete(a.id); // 0.5 m hysteresis against flicker
+        }
+      }
     }, 500);
     return () => clearInterval(t);
   }, []);
@@ -152,7 +166,14 @@ export function useIps() {
 
   const cancelPending = (): void => setPending(null);
 
-  const confirmAddAnchor = (x: number, y: number, txPower: number, pathLossN: number): void => {
+  const confirmAddAnchor = (
+    x: number,
+    y: number,
+    txPower: number,
+    pathLossN: number,
+    thresholdM: number,
+    customMessage: string,
+  ): void => {
     const p = pending;
     if (!p) return;
     const cfg = configRef.current;
@@ -162,12 +183,13 @@ export function useIps() {
       id: `a${nextNum}`,
       uuid: p.beacon.uuid,
       major: p.beacon.major,
-      mac: p.beacon.address || null,
+      mac: null, // match by UUID + major, same as the ESP32 firmware / PC config
       x,
       y,
       txPower,
       pathLossN,
-      thresholdM: 3.0,
+      thresholdM,
+      customMessage,
     };
     persist({ ...cfg, anchors: [...cfg.anchors, anchor] });
     setPending(null);

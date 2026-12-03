@@ -8,7 +8,7 @@ import { View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 import type { AppConfig, PositionResult, ReadingSnapshot } from '../types';
 
-const HEIGHT = 340;
+const HEIGHT = 440; // map is the main view of the Map tab
 const PAD = 16;
 
 interface Props {
