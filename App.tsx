@@ -86,6 +86,19 @@ export default function App() {
           </Pressable>
         ) : null}
 
+        {(scanning || ips.scanStats.raw > 0 || ips.scanStats.lastError) ? (
+          <View style={styles.hintBox}>
+            <Text style={styles.hintText}>
+              BLE debug: {ips.scanStats.raw} devices seen · {ips.scanStats.withMfg} with manufacturer data · {ips.scanStats.ibeacon} iBeacon packets
+              {ips.scanStats.lastError ? `
+SCAN ERROR: ${ips.scanStats.lastError}` : ''}
+              {ips.scanStats.raw === 0 && scanning ? '
+0 devices: Location is OFF or permission denied.' : ''}
+              {ips.scanStats.sampleNonBeacon ? `
+Non-iBeacon sample: ${ips.scanStats.sampleNonBeacon}` : ''}
+            </Text>
+          </View>
+        ) : null}
         {!ips.bluetoothOn ? (
           <View style={styles.warn}>
             <Text style={styles.warnText}>Bluetooth is OFF — the phone cannot see any beacon. Turn it on, then tap Start scan.</Text>

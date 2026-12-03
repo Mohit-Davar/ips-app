@@ -100,6 +100,7 @@ export class BleService {
   private readings = new Map<string, AnchorReading>();
   private discovered = new Map<string, DiscoveredBeacon>();
   private scanning = false;
+  stats = { raw: 0, withMfg: 0, ibeacon: 0, lastError: '', sampleNonBeacon: '' };
 
   constructor(config: AppConfig) {
     this.config = config;
@@ -128,7 +129,12 @@ export class BleService {
       null,
       { allowDuplicates: true, scanMode: ScanMode.LowLatency },
       (error, device) => {
-        if (error || !device) return;
+        if (error) {
+          this.stats.lastError = `${error.errorCode}: ${error.message}`;
+          this.scanning = false;
+          return;
+        }
+        if (!device) return;
         this.handle(device);
       },
     );
@@ -147,10 +153,19 @@ export class BleService {
   }
 
   private handle(device: Device): void {
+    this.stats.raw++;
     if (!device.manufacturerData) return;
+    this.stats.withMfg++;
     const payload = decodeBase64(device.manufacturerData);
     const parsed = parseIBeacon(payload);
-    if (!parsed) return;
+    if (!parsed) {
+      const nm = device.name ?? device.localName ?? '';
+      if (nm.startsWith('IPS') || !this.stats.sampleNonBeacon) {
+        this.stats.sampleNonBeacon = `${nm || device.id}: ${payload.slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join(' ')}`;
+      }
+      return;
+    }
+    this.stats.ibeacon++;
     const { uuidBe, uuidLe, major, minor, txPower } = parsed;
     const rssi = device.rssi ?? 0;
     const address = device.id ?? '';

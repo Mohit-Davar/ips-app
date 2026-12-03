@@ -38,6 +38,7 @@ export function useIps() {
   const [editing, setEditing] = useState<Anchor | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [bluetoothOn, setBluetoothOn] = useState(true);
+  const [scanStats, setScanStats] = useState({ raw: 0, withMfg: 0, ibeacon: 0, lastError: '', sampleNonBeacon: '' });
 
   const configRef = useRef(config);
   configRef.current = config;
@@ -81,6 +82,8 @@ export function useIps() {
       if (!ble) return;
       setReadings(new Map(ble.snapshot()));
       setDiscovered(ble.getDiscovered());
+      setScanStats({ ...ble.stats });
+      if (ble.stats.lastError && scanningRef.current && !ble.isScanning()) setScanning(false);
       if (!scanningRef.current) return;
       const cfg = configRef.current;
       if (cfg.anchors.length < 3) {
@@ -147,6 +150,7 @@ export function useIps() {
       setMessage('Bluetooth is OFF — turn it on, then tap Start scan again.');
       return;
     }
+    ble.stats = { raw: 0, withMfg: 0, ibeacon: 0, lastError: '', sampleNonBeacon: '' };
     ble.startScan();
     setScanning(true);
   };
@@ -245,6 +249,7 @@ export function useIps() {
     editing,
     message,
     bluetoothOn,
+    scanStats,
     setMessage,
     startScan,
     stopScan,
