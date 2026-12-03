@@ -1,0 +1,30 @@
+{
+  "beacon_uuid": "B5B182C7-EAB1-4988-AA99-B5C1517008D9",
+  "default_tx_power": -59,
+  "default_path_loss_n": 2.5,
+  "rssi_smoothing_window": 10,
+  "stale_threshold_seconds": 5.0,
+  "rssi_ema_alpha": 0.4,
+  "position_smoothing_window": 5,
+  "anchors": [
+    { "id": "a1", "uuid": null, "major": 1, "mac": null, "x": 1.0, "y": 1.0, "tx_power": -64, "path_loss_n": 2.5, "threshold_m": 2.0, "custom_message": "Near anchor 1 (Room A)" },
+    { "id": "a2", "uuid": null, "major": 2, "mac": null, "x": 9.0, "y": 1.0, "tx_power": -77, "path_loss_n": 2.5, "threshold_m": 2.0, "custom_message": "Near anchor 2 (Room B)" },
+    { "id": "a3", "uuid": null, "major": 3, "mac": null, "x": 5.0, "y": 7.0, "tx_power": -73, "path_loss_n": 2.5, "threshold_m": 2.0, "custom_message": "Near anchor 3 (doorway)" }
+  ],
+  "floorplan": {
+    "width_m": 10,
+    "height_m": 8,
+    "rooms": [
+      { "id": "r1", "name": "Room A", "x": 0, "y": 0, "w": 5, "h": 8 },
+      { "id": "r2", "name": "Room B", "x": 5, "y": 0, "w": 5, "h": 8 }
+    ],
+    "walls": [
+      { "id": "w1", "x1": 0, "y1": 0, "x2": 10, "y2": 0 },
+      { "id": "w2", "x1": 10, "y1": 0, "x2": 10, "y2": 8 },
+      { "id": "w3", "x1": 10, "y1": 8, "x2": 0, "y2": 8 },
+      { "id": "w4", "x1": 0, "y1": 8, "x2": 0, "y2": 0 },
+      { "id": "w5", "x1": 5, "y1": 0, "x2": 5, "y2": 3 },
+      { "id": "w6", "x1": 5, "y1": 5, "x2": 5, "y2": 8 }
+    ]
+  }
+}
